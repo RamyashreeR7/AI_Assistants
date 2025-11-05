@@ -13,8 +13,6 @@ type LegacyModel = {
   description: string;
   category: string;
   price: number;
-  rating: number;
-  reviews: number;
   image: string;
 };
 
@@ -29,7 +27,7 @@ const ModelCard = ({ model, delay = 0, onDelete }: ModelCardProps) => {
   const [imageLoaded, setImageLoaded] = useState(false);
   
   // Helper function to check if it's a new model (has status)
-  const isNewModel = (model: any): model is Model => {
+  const isNewModel = (model: Model | LegacyModel): model is Model => {
     return 'status' in model;
   };
   
@@ -77,11 +75,6 @@ const ModelCard = ({ model, delay = 0, onDelete }: ModelCardProps) => {
           onLoad={() => setImageLoaded(true)}
           loading="lazy"
         />
-        <Badge 
-          className="absolute top-3 left-3 bg-background/80 backdrop-blur-sm text-foreground"
-        >
-          {model.category}
-        </Badge>
         
         {isNewModel(model) && model.status === 'training' && (
           <div className="absolute inset-0 bg-background/80 backdrop-blur-md flex flex-col justify-center items-center p-4">

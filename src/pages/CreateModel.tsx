@@ -12,7 +12,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
-import { createModel, simulateTraining } from "@/services/modelService";
+import { createModel, simulateTraining, getModels } from "@/services/modelService";
 import { Brain } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -59,22 +59,32 @@ const CreateModel = () => {
       setModelId(newModel.id);
       setTrainingStage(2);
       
-      // Start simulated training with progress updates
-      const updateInterval = setInterval(() => {
-        setTrainingProgress(prev => {
-          const models = JSON.parse(localStorage.getItem('models') || '[]');
-          const model = models.find((m: any) => m.id === newModel.id);
-          return model?.trainingProgress || prev;
-        });
-      }, 500);
-      
       // Start the training simulation
-      await simulateTraining(newModel.id);
+      const trainingPromise = simulateTraining(newModel.id);
       
-      // Cleanup interval
-      clearInterval(updateInterval);
+      // Set up an interval to check for progress updates
+      const updateInterval = setInterval(() => {
+        const models = getModels();
+        const currentModel = models.find(m => m.id === newModel.id);
+        
+        if (currentModel) {
+          setTrainingProgress(prev => {
+            // Only update if the progress has actually changed
+            const newProgress = currentModel.trainingProgress || 0;
+            return newProgress !== prev ? newProgress : prev;
+          });
+        }
+      }, 300); // Check every 300ms for updates
+      
+      // Wait for training to complete
+      await trainingPromise;
+      
+      // Ensure we show 100% progress
       setTrainingProgress(100);
       setTrainingStage(3);
+      
+      // Clean up the interval
+      clearInterval(updateInterval);
       
       toast.success("Model trained successfully!");
       

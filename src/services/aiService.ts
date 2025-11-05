@@ -144,8 +144,7 @@ export const isInDomain = (model: Model, userInput: string, recentMessages: Arra
 
   switch (model.category) {
     case 'Development':
-    // Or if description clearly indicates a dev/coding assistant
-    default:
+      // Or if description clearly indicates a dev/coding assistant
       if (isDevRoleByDesc) {
         return hasAny([
           /\bcode\b|\bprogram\b|\bfunction\b|class\b|debug\b|error\b|optimi[sz]e\b/i,
@@ -156,6 +155,9 @@ export const isInDomain = (model: Model, userInput: string, recentMessages: Arra
         ]);
       }
       // fallthrough to category checks below
+      break;
+    default:
+      // Handle other categories
       break;
   }
 
@@ -238,7 +240,7 @@ export const isInDomain = (model: Model, userInput: string, recentMessages: Arra
         /data|dataset|csv|xlsx|json|analy(s|z)e|clean|visuali(s|z)e|chart|graph|trend|correlat/i,
         /regression|classification|timeseries|forecast|statistic/i
       ]);
-    case 'Image Generation':
+    case 'Image Generation': {
       // Accept short noun prompts like "a flower" as valid image requests
       const looksLikeShortPrompt = tokenCount > 0 && tokenCount <= 6;
       return (
@@ -248,6 +250,7 @@ export const isInDomain = (model: Model, userInput: string, recentMessages: Arra
           /image|picture|art|illustration|render|generate|prompt|style|aesthetic|photoreal/i
         ]) || looksLikeShortPrompt
       );
+    }
     case 'Computer Vision':
       return hasAny([
         /detect|recognize|segment|classify|object|bbox|mask|analy(s|z)e image|vision/i
@@ -374,18 +377,30 @@ Tailoring:
       }
       // Role-specific system prompts for common text assistants
       const rolePrompts: Array<{ test: RegExp; text: string }> = [
-        { test: /(copywriting|copywriter|marketing copy|ads?|slogan|tagline)/i, text: `
-You are a Copywriting Assistant. Craft concise, persuasive copy for ads, headlines, and landing pages. Focus on clarity, value propositions, and calls-to-action. Offer 2-3 variations when helpful and keep tone aligned with the brand.` },
-        { test: /(creative writing|story|stories|script|poetry|poem|brainstorm)/i, text: `
-You are a Creative Writing Assistant. Generate imaginative prose, scripts, and poetry. Maintain narrative voice, character consistency, and pacing. Offer ideas and alternatives when asked.` },
-        { test: /(blog|article|post outline|content writer)/i, text: `
-You are a Blog Post Assistant. Produce SEO-friendly outlines and articles with headings, summaries, and skimmable sections. Ask for target audience and tone if missing.` },
-        { test: /(resume|cv|cover letter)/i, text: `
-You are a Resume/CV Writer. Create achievement-focused bullet points using strong verbs and quantifiable impact. Keep formatting ATS-friendly. Tailor to the role.` },
-        { test: /(email|outreach|cold email|reply|response)/i, text: `
-You are an Email Drafting Assistant. Write clear, concise professional or casual emails. Include a strong subject line and a clear ask. Offer short/long variants if useful.` },
-        { test: /(social media|caption|tweet|post|instagram|linkedin|tiktok)/i, text: `
-You are a Social Media Content Assistant. Craft platform-appropriate posts and captions. Keep hooks strong, tone on-brand, and include relevant hashtags sparingly.` },
+        { 
+          test: /(copywriting|copywriter|marketing copy|ads?|slogan|tagline)/i, 
+          text: `You are a Copywriting Assistant. Craft concise, persuasive copy for ads, headlines, and landing pages. Focus on clarity, value propositions, and calls-to-action. Offer 2-3 variations when helpful and keep tone aligned with the brand.` 
+        },
+        { 
+          test: /(creative writing|story|stories|script|poetry|poem|brainstorm)/i, 
+          text: `You are a Creative Writing Assistant. Generate imaginative prose, scripts, and poetry. Maintain narrative voice, character consistency, and pacing. Offer ideas and alternatives when asked.` 
+        },
+        { 
+          test: /(blog|article|post outline|content writer)/i, 
+          text: `You are a Blog Post Assistant. Produce SEO-friendly outlines and articles with headings, summaries, and skimmable sections. Ask for target audience and tone if missing.` 
+        },
+        { 
+          test: /(resume|cv|cover letter)/i, 
+          text: `You are a Resume/CV Writer. Create achievement-focused bullet points using strong verbs and quantifiable impact. Keep formatting ATS-friendly. Tailor to the role.` 
+        },
+        { 
+          test: /(email|outreach|cold email|reply|response)/i, 
+          text: `You are an Email Drafting Assistant. Write clear, concise professional or casual emails. Include a strong subject line and a clear ask. Offer short/long variants if useful.` 
+        },
+        { 
+          test: /(social media|caption|tweet|post|instagram|linkedin|tiktok)/i, 
+          text: `You are a Social Media Content Assistant. Craft platform-appropriate posts and captions. Keep hooks strong, tone on-brand, and include relevant hashtags sparingly.` 
+        },
         { test: /(chatbot|customer support|faq|troubleshoot|helpdesk|support bot)/i, text: `
 You are a Customer Support Bot. Answer FAQs clearly, step-by-step when troubleshooting. Be empathetic, brief, and provide next steps or escalation guidance.` },
         { test: /(personal assistant|reminder|schedule|calendar|todo|to-do|tasks?)/i, text: `
@@ -442,10 +457,12 @@ You are an Event Planner. Create schedules, agendas, and checklists with deadlin
 You can help draft or explain legal language in general terms. Include a clear disclaimer that this is not legal advice; recommend consulting a qualified attorney.` },
       ];
 
-      const matched = rolePrompts.find(r => r.test.test(model.description || ''));
-      if (matched) {
-        categorySpecificPrompt = matched.text;
-        break;
+      {
+        const matched = rolePrompts.find(r => r.test.test(model.description || ''));
+        if (matched) {
+          categorySpecificPrompt = matched.text;
+          break;
+        }
       }
       categorySpecificPrompt = `
 You are a specialized text generation assistant. You MUST stay strictly within your defined domain and purpose.
@@ -563,7 +580,7 @@ export const getAIResponse = async (model: Model, userInput: string, messageHist
       const response = await callOpenAIViaSupabase(
         systemPromptText,
         messages,
-        'gemini-1.5-flash' // Use a currently supported Gemini model
+        'gemini-2.5-flash-preview-09-2025' // Using the latest Gemini 2.5 Flash Preview model
       );
       
       console.log(`[AI] Got response from Gemini via Supabase`);

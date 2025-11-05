@@ -11,8 +11,6 @@ export interface Model {
   status: 'training' | 'ready' | 'failed';
   createdAt: string;
   trainingProgress?: number;
-  rating: number; // maintained but not displayed/sorted
-  reviews: number; // maintained but not displayed/sorted
 }
 
 interface MessageHistory {
@@ -48,7 +46,7 @@ export const saveModels = (models: Model[]): void => {
 };
 
 // Create a new model
-export const createModel = (modelData: Omit<Model, 'id' | 'status' | 'createdAt' | 'trainingProgress' | 'rating' | 'reviews'>): Model => {
+export const createModel = (modelData: Omit<Model, 'id' | 'status' | 'createdAt' | 'trainingProgress'>): Model => {
   const models = getModels();
   
   // Generate a new ID (simple approach)
@@ -63,8 +61,6 @@ export const createModel = (modelData: Omit<Model, 'id' | 'status' | 'createdAt'
     status: 'training',
     createdAt: new Date().toISOString(),
     trainingProgress: 0,
-    rating: 0,
-    reviews: 0,
     // For compatibility with ModelCard
     image: modelData.imageUrl
   };
@@ -137,44 +133,102 @@ export const addMessageToHistory = (
   saveMessageHistory(history);
 };
 
-// Simulate AI model training process
+// Delete chat history for a specific model
+export const deleteChatHistory = (modelId: number): void => {
+  const history = getMessageHistory();
+  if (history[modelId]) {
+    delete history[modelId];
+    saveMessageHistory(history);
+  }
+};
+
+// Simulate AI model training process with more realistic progress
 export const simulateTraining = (modelId: number): Promise<void> => {
-  return new Promise((resolve) => {
-    const interval = setInterval(() => {
+  return new Promise((resolve, reject) => {
+    // Initial update to show training has started
+    const initialModels = getModels();
+    const initialModelIndex = initialModels.findIndex(m => m.id === modelId);
+    if (initialModelIndex !== -1) {
+      initialModels[initialModelIndex] = {
+        ...initialModels[initialModelIndex],
+        status: 'training',
+        trainingProgress: 0
+      };
+      saveModels(initialModels);
+    }
+
+    const startTime = Date.now();
+    const targetDuration = 90000 + Math.random() * 30000; // 90-120 seconds total
+    let lastProgress = 0;
+    
+    // Training phases with different speeds
+    const phases = [
+      { start: 0, end: 15, speed: 0.5 },  // Slow start (0-15%)
+      { start: 15, end: 70, speed: 1.2 }, // Faster progress (15-70%)
+      { start: 70, end: 95, speed: 0.7 },  // Slower progress (70-95%)
+      { start: 95, end: 100, speed: 0.3 }  // Very slow finish (95-100%)
+    ];
+    
+    const updateProgress = () => {
       const models = getModels();
       const modelIndex = models.findIndex(m => m.id === modelId);
       
       if (modelIndex === -1) {
         clearInterval(interval);
-        return resolve();
+        return reject(new Error('Model not found'));
       }
       
       const model = models[modelIndex];
+      const elapsed = Date.now() - startTime;
+      let progress = Math.min(100, (elapsed / targetDuration) * 100);
       
-      // Increment progress
-      const newProgress = (model.trainingProgress || 0) + Math.floor(Math.random() * 10) + 5;
+      // Apply phase-based speed adjustments
+      const currentPhase = phases.find(p => progress >= p.start && progress < p.end) || phases[phases.length - 1];
+      const phaseProgress = (progress - currentPhase.start) / (currentPhase.end - currentPhase.start);
       
-      if (newProgress >= 100) {
+      // Smoothen the progress with easing
+      const easedProgress = currentPhase.start + (currentPhase.end - currentPhase.start) * 
+        Math.pow(phaseProgress, 1 / currentPhase.speed);
+      
+      // Add small random variations to make it feel more natural
+      const variation = (Math.random() - 0.5) * 2; // -1 to 1
+      progress = Math.max(lastProgress, Math.min(100, easedProgress + (variation * 0.3)));
+      
+      // Ensure progress doesn't go backwards and has minimum increment
+      progress = Math.max(lastProgress + 0.1, progress);
+      lastProgress = progress;
+      
+      // Update more frequently when progress is changing
+      const updateInterval = progress > 95 ? 1000 : progress > 80 ? 800 : 500;
+      
+      if (progress >= 100) {
         // Training complete
         models[modelIndex] = {
           ...model,
           status: 'ready',
-          trainingProgress: 100,
-          rating: (Math.random() * 1) + 4, // Random rating between 4-5
-          reviews: Math.floor(Math.random() * 10) + 1, // Random number of reviews
+          trainingProgress: 100
         };
         saveModels(models);
         clearInterval(interval);
-        resolve();
+        
+        // Add a small delay before resolving to simulate final processing
+        setTimeout(() => resolve(), 1000);
       } else {
         // Update progress
         models[modelIndex] = {
           ...model,
-          trainingProgress: newProgress
+          trainingProgress: parseFloat(progress.toFixed(2)) // Store with 2 decimal places for smoothness
         };
         saveModels(models);
+        
+        // Adjust update interval based on progress
+        clearInterval(interval);
+        interval = setInterval(updateProgress, updateInterval);
       }
-    }, 800); // Update every 800ms
+    };
+    
+    // Start with a faster update interval
+    let interval = setInterval(updateProgress, 300);
   });
 };
 

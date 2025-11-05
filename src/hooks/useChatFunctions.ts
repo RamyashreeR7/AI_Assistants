@@ -1,5 +1,5 @@
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import { Model, addMessageToHistory, getMessageHistory } from "@/services/modelService";
 import { getCurrentUser } from "@/services/authService";
@@ -15,16 +15,28 @@ interface Message {
   modelName?: string;
 }
 
+// Helper function to convert message history to Message format
+const convertToMessages = (history: Array<{role: string, content: string, timestamp: string}>): Message[] => {
+  return history.map(msg => ({
+    id: new Date(msg.timestamp).getTime().toString(),
+    content: msg.content,
+    role: msg.role as 'user' | 'assistant',
+    timestamp: new Date(msg.timestamp),
+    isRealAI: msg.role === 'assistant',
+    modelName: undefined
+  }));
+};
+
 export const useChatFunctions = (model: Model | null) => {
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
+  const [isLoadingHistory, setIsLoadingHistory] = useState(true);
   const [isProcessing, setIsProcessing] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  
 
   // Generate greeting that reflects the model's description, phrased in first person
-  const generateGreeting = (model: Model): string => {
+  const generateGreeting = useCallback((model: Model): string => {
     const toFirstPerson = (text: string): string => {
       let t = text || "";
       // Common second→first person transformations
@@ -43,7 +55,45 @@ export const useChatFunctions = (model: Model | null) => {
 
     const firstPersonDesc = toFirstPerson(model.description);
     return `Hello! I'm ${model.name}. ${firstPersonDesc}`;
-  };
+  }, []);
+
+  // Load chat history when model changes
+  useEffect(() => {
+    if (!model) {
+      setIsLoadingHistory(false);
+      return;
+    }
+    
+    const loadChatHistory = async () => {
+      try {
+        const history = getMessageHistory();
+        const modelHistory = history[model.id] || [];
+        
+        if (modelHistory.length > 0) {
+          // Convert history to Message format and sort by timestamp
+          const loadedMessages = convertToMessages(modelHistory);
+          setMessages(loadedMessages);
+        } else if (model.description) {
+          // Show greeting for new chats
+          const greeting = generateGreeting(model);
+          const greetingMessage: Message = {
+            id: 'greeting',
+            content: greeting,
+            role: 'assistant',
+            timestamp: new Date(),
+            isRealAI: false
+          };
+          setMessages([greetingMessage]);
+        }
+      } catch (error) {
+        console.error('Error loading chat history:', error);
+      } finally {
+        setIsLoadingHistory(false);
+      }
+    };
+
+    loadChatHistory();
+  }, [model, generateGreeting]);
 
   // Handle file upload button click
   const handleUploadClick = () => {

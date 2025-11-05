@@ -5,10 +5,11 @@ import Header from "@/components/layout/Header";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Brain, BarChart } from "lucide-react";
-import { Model, getModels } from "@/services/modelService";
+import { Model, getModels, deleteChatHistory } from "@/services/modelService";
 import { toast } from "sonner";
 import ChatInterface from "@/components/model-detail/ChatInterface";
 import ModelDetailSidebar from "@/components/model-detail/ModelDetailSidebar";
+import LlamaLoraIntegration from "@/components/model-detail/LlamaLoraIntegration";
 import ModelDetailLoader from "@/components/model-detail/ModelDetailLoader";
 import ModelNotFound from "@/components/model-detail/ModelNotFound";
 import useChatFunctions from "@/hooks/useChatFunctions";
@@ -29,6 +30,30 @@ const ModelDetail = () => {
   const [isLoading, setIsLoading] = useState(true);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const greetingAddedRef = useRef(false);
+  
+  // Handle deleting chat history
+  const handleDeleteChat = () => {
+    if (!model) return;
+    
+    // Clear messages in the UI
+    setMessages([]);
+    
+    // Delete from local storage
+    deleteChatHistory(model.id);
+    
+    // If there's a greeting function, add it back
+    if (generateGreeting) {
+      const greeting = generateGreeting(model);
+      const greetingMessage: Message = {
+        id: 'greeting',
+        content: greeting,
+        role: 'assistant',
+        timestamp: new Date(),
+        isRealAI: false
+      };
+      setMessages([greetingMessage]);
+    }
+  };
   
   // Use the chat hook
   const {
@@ -205,9 +230,18 @@ const ModelDetail = () => {
               handleFileChange={handleFileChange}
               handleKeyDown={handleKeyDown}
               renderCategorySpecificUI={renderCategorySpecificUI}
+              onDeleteChat={handleDeleteChat}
             />
             
-            <ModelDetailSidebar model={model} />
+            <div className="space-y-6">
+              <ModelDetailSidebar model={model} />
+              {model.category === "Text Generation" && (
+                <LlamaLoraIntegration 
+                  modelId={model.id.toString()} 
+                  domain={model.name}
+                />
+              )}
+            </div>
           </div>
         </div>
       </main>

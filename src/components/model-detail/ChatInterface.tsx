@@ -5,7 +5,24 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
-import { Send, Upload, Loader2 } from "lucide-react";
+import { 
+  Send, 
+  Upload, 
+  Loader2, 
+  Trash2,
+  AlertTriangle
+} from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { toast } from "sonner";
 import ChatMessage from "./ChatMessage";
 import FileUploadButton from "./FileUploadButton";
 import { Model } from "@/services/modelService";
@@ -34,6 +51,7 @@ interface ChatInterfaceProps {
   handleFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   handleKeyDown: (e: React.KeyboardEvent) => void;
   renderCategorySpecificUI: () => JSX.Element | null;
+  onDeleteChat: () => void;
 }
 
 const ChatInterface = ({
@@ -49,10 +67,23 @@ const ChatInterface = ({
   handleUploadClick,
   handleFileChange,
   handleKeyDown,
-  renderCategorySpecificUI
+  renderCategorySpecificUI,
+  onDeleteChat
 }: ChatInterfaceProps) => {
   const chatEndRef = useRef<HTMLDivElement>(null);
   
+  const [showDeleteDialog, setShowDeleteDialog] = React.useState(false);
+
+  const handleDeleteClick = () => {
+    setShowDeleteDialog(true);
+  };
+
+  const confirmDelete = () => {
+    onDeleteChat();
+    setShowDeleteDialog(false);
+    toast.success('Chat history cleared');
+  };
+
   // Auto-scroll to bottom of chat
   React.useEffect(() => {
     if (chatEndRef.current) {
@@ -73,9 +104,20 @@ const ChatInterface = ({
               {model.category}
             </Badge>
             {model.status === 'ready' && (
-              <Badge variant="outline" className="bg-green-500/10 text-green-500 border-green-500/20">
-                Ready
-              </Badge>
+              <div className="flex items-center gap-2">
+                <Badge variant="outline" className="bg-green-500/10 text-green-500 border-green-500/20">
+                  Ready
+                </Badge>
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                  onClick={handleDeleteClick}
+                >
+                  <Trash2 className="h-4 w-4 mr-1" />
+                  Clear Chat
+                </Button>
+              </div>
             )}
           </div>
         </div>
@@ -92,6 +134,29 @@ const ChatInterface = ({
           ))}
           <div ref={chatEndRef} />
         </div>
+        
+        <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="h-5 w-5 text-destructive" />
+                <AlertDialogTitle>Clear chat history?</AlertDialogTitle>
+              </div>
+              <AlertDialogDescription>
+                This will permanently delete all messages in this chat. This action cannot be undone.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction 
+                onClick={confirmDelete}
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              >
+                Clear Chat
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
         
         <Separator />
         

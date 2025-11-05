@@ -36,7 +36,7 @@ export const callOpenAIViaSupabase = async (
     }
     
     // Try multiple possible function names for robustness
-    const candidateFunctionNames = ['open-ai-chat', 'openai-chat'];
+    const candidateFunctionNames = ['llama-chat'];
     let lastError: unknown = null;
 
     for (const functionName of candidateFunctionNames) {

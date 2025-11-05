@@ -20,18 +20,10 @@ const ModelInfo = ({ model }: ModelInfoProps) => {
       
       <div className="space-y-2">
         <div className="flex justify-between">
-          <span className="text-muted-foreground">Category</span>
-          <span className="font-medium">{model.category}</span>
-        </div>
-        <div className="flex justify-between">
           <span className="text-muted-foreground">Created</span>
           <span className="font-medium">
             {new Date(model.createdAt).toLocaleDateString()}
           </span>
-        </div>
-        <div className="flex justify-between">
-          <span className="text-muted-foreground">Rating</span>
-          <span className="font-medium">{model.rating.toFixed(1)}/5</span>
         </div>
       </div>
     </Card>

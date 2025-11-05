@@ -1,5 +1,11 @@
 import { supabaseConfig } from '@/config/supabase';
 
+interface UserMetadata {
+  full_name?: string;
+  // Add other known metadata fields here
+  [key: string]: unknown; // Use unknown instead of any for better type safety
+}
+
 export interface AuthUser {
 	id: string;
 	email: string | null;
@@ -23,34 +29,34 @@ export const signUp = async (email: string, password: string, fullName?: string)
 		},
 	});
 	if (error) throw error;
-	// create profile row (optional, safe to ignore if table missing)
-	try {
-		if (data.user) {
-			await supabase.from('profiles').upsert({
-				id: data.user.id,
-				full_name: fullName ?? null,
-			});
-		}
-	} catch (e) {
-		// ignore if profiles table does not exist yet
+	// Create profile row (optional, safe to ignore if table missing)
+	if (data.user) {
+		// Use a separate async IIFE to handle the promise without awaiting it
+		(async () => {
+			try {
+				await supabase.from('profiles').upsert({
+					id: data.user!.id,
+					full_name: fullName ?? null,
+				});
+			} catch (e) {
+				// Silently fail if profiles table doesn't exist or on other errors
+				console.error('Failed to update profile:', e);
+			}
+		})();
 	}
 
 	// Attempt immediate sign-in for dev convenience if session not established
 	if (!data.session) {
-		try {
-			const { data: signInData, error: signInErr } = await supabase.auth.signInWithPassword({ email, password });
-			if (signInErr) {
-				// If email confirmation is required, surface a meaningful error
-				throw new Error(signInErr.message || 'Sign-in required. Check email confirmation settings.');
-			}
-			// Persist current user id for local scoping
-			if (signInData.user?.id) {
-				try { localStorage.setItem('currentUserId', signInData.user.id); } catch (_) { /* no-op */ }
-			}
-			return signInData.user;
-		} catch (e) {
-			throw e;
+		const { data: signInData, error: signInErr } = await supabase.auth.signInWithPassword({ email, password });
+		if (signInErr) {
+			// If email confirmation is required, surface a meaningful error
+			throw new Error(signInErr.message || 'Sign-in required. Please check your email for a confirmation link.');
 		}
+		// Persist current user id for local scoping
+		if (signInData.user?.id) {
+			try { localStorage.setItem('currentUserId', signInData.user.id); } catch (_) { /* no-op */ }
+		}
+		return signInData.user;
 	}
 
 	// Persist current user id if session exists
@@ -85,34 +91,42 @@ export const signOut = async () => {
 };
 
 export const getCurrentUser = async (): Promise<AuthUser | null> => {
-	const supabase = getClient();
-	const { data } = await supabase.auth.getUser();
-	if (!data.user) return null;
-	return {
-		id: data.user.id,
-		email: data.user.email,
-		fullName: (data.user.user_metadata as any)?.full_name ?? null,
-	};
+  const supabase = getClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  
+  if (!user) return null;
+
+  return {
+    id: user.id,
+    email: user.email,
+    fullName: (user.user_metadata as UserMetadata)?.full_name ?? null,
+  };
 };
 
 export const onAuthStateChange = (
-	callback: (event: string, user: AuthUser | null) => void
+  callback: (event: string, user: AuthUser | null) => void
 ) => {
-	const supabase = getClient();
-	return supabase.auth.onAuthStateChange((_event, session) => {
-		const usr = session?.user
-			? ({ id: session.user.id, email: session.user.email, fullName: (session.user.user_metadata as any)?.full_name ?? null } as AuthUser)
-			: null;
-		// Keep local scoping key in sync
-		try {
-			if (usr?.id) {
-				localStorage.setItem('currentUserId', usr.id);
-			} else {
-				localStorage.removeItem('currentUserId');
-			}
-		} catch (_) { /* no-op */ }
-		callback(_event, usr);
-	});
+  const supabase = getClient();
+  const { data } = supabase.auth.onAuthStateChange(async (event, session) => {
+    const currentUser = session?.user ? {
+      id: session.user.id,
+      email: session.user.email,
+      fullName: (session.user.user_metadata as UserMetadata)?.full_name ?? null,
+    } : null;
+    
+    // Keep local scoping key in sync
+    try {
+      if (currentUser?.id) {
+        localStorage.setItem('currentUserId', currentUser.id);
+      } else {
+        localStorage.removeItem('currentUserId');
+      }
+    } catch (error) {
+      console.error('Error syncing auth state:', error);
+    }
+    
+    callback(event, currentUser);
+  });
+  
+  return data;
 };
-
-

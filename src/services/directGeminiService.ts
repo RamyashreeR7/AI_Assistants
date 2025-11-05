@@ -1,7 +1,7 @@
 import { Model } from './modelService';
 import { isInDomain, domainLabel } from './aiService';
 
-// Interface for Gemini AI Response
+
 interface GeminiResponse {
   candidates: Array<{
     content: {
@@ -85,11 +85,17 @@ export interface GeminiConfig {
   apiKey: string | null;
 }
 
-// IMPORTANT: Replace 'YOUR_GEMINI_API_KEY_HERE' with your actual Gemini API key
-// You can get a free API key from: https://makersuite.google.com/app/apikey
+// Get the API key from environment variables
+// Create a .env file in your project root with:
+// VITE_GEMINI_API_KEY=your_api_key_here
 export const geminiConfig: GeminiConfig = {
-  apiKey: import.meta.env.VITE_GEMINI_API_KEY || 'AIzaSyCwNmYwElHczs6GPn9DbBgsOQdP_jzsJGs',
+  apiKey: import.meta.env.VITE_GEMINI_API_KEY || null,
 };
+
+// Log configuration status (only in development)
+if (import.meta.env.DEV) {
+  console.log('[Gemini Config] API Key:', geminiConfig.apiKey ? 'Configured' : 'Not configured');
+}
 
 // Debug logging (commented out for production)
 // console.log('[Direct Gemini] API Key from env:', import.meta.env.VITE_GEMINI_API_KEY ? 'Found' : 'Not found');
@@ -124,7 +130,7 @@ const callGeminiAPI = async (
 ): Promise<string> => {
   try {
     const response = await fetch(
-      'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=' + apiKey,
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=' + apiKey,
       {
         method: 'POST',
         headers: {
@@ -175,7 +181,7 @@ export const getDirectGeminiResponse = async (
       return `I'm ${model.name}. I'm specialized in ${domainLabel(model)}. I can't help with that request, but I'm happy to assist within my domain. What would you like to explore there?`;
     }
     if (!isGeminiConfigured()) {
-      throw new Error('Gemini API key is not properly configured. Please check your .env file.');
+      throw new Error('Llama is not properly configured. Please check your .env file.');
     }
 
     // Create a combined prompt with system instructions and message history
@@ -198,17 +204,17 @@ export const getDirectGeminiResponse = async (
     const response = await callGeminiAPI(fullPrompt, geminiConfig.apiKey);
     
     console.log(`[Direct Gemini] Got response from Gemini API: ${response.substring(0, 50)}...`);
-    return `[model:gemini-1.5-flash] ${response}`;
+    return response;
   } catch (error) {
     console.error('[Direct Gemini] Error in getDirectGeminiResponse:', error);
     
     if (error instanceof Error) {
       if (error.message.includes('API key')) {
-        return "I'm currently unable to process your request because the Gemini API key is not properly configured. Please update the API key in the directGeminiService.ts file.";
+        return "I'm currently unable to process your request because I'm having trouble connecting to the Llama. Please check your configuration and try again later.";
       }
     }
     
     // Return a generic error message
-    return "I apologize, but I'm having trouble connecting to the Gemini service. Please check your API key configuration and internet connection.";
+    return "I apologize, but I'm having trouble connecting to the Llama. Please check your configuration and try again later.";
   }
 };
