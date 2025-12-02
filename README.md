@@ -7,98 +7,98 @@ The platform provides a clean UI for non-technical users while handling domain d
 ⭐ Features
 🔐 Authentication
 
-Supabase Auth — Email/Password
+• Supabase Auth — Email/Password
 
-Per-user data isolation using Row Level Security (RLS)
+• Per-user data isolation using Row Level Security (RLS)
 
 🤖 AI Assistants
 
-Each user can create multiple assistants
+• Each user can create multiple assistants
 
-Assistants are stored in Postgres (assistants table)
+• Assistants are stored in Postgres (assistants table)
 
-Domain-specific behavior (Finance, Development, Legal, Education, etc.)
+• Domain-specific behavior (Finance, Development, Legal, Education, etc.)
 
 🧠 Model Pipeline (LLaMA + LoRA)
 
-Domain detection from assistant description
+• Domain detection from assistant description
 
-Synthetic dataset generation using base LLaMA
+• Synthetic dataset generation using base LLaMA
 
-LoRA fine-tuning to create a domain-specialized model
+• LoRA fine-tuning to create a domain-specialized model
 
-Assistant gets assigned a fine-tuned LLaMA checkpoint
+• Assistant gets assigned a fine-tuned LLaMA checkpoint
 
-Inference served through a secure Supabase Edge Function (server-side)
+• Inference served through a secure Supabase Edge Function (server-side)
 
 💬 Conversations
 
-Per-assistant conversation threads
+• Per-assistant conversation threads
 
-Messages persisted with full ownership control
+• Messages persisted with full ownership control
 
-Automatic conversation creation on first chat
+• Automatic conversation creation on first chat
 
 🎨 Modern Frontend
 
-React + Vite + TypeScript
+• React + Vite + TypeScript
 
-Tailwind CSS + shadcn/ui
+• Tailwind CSS + shadcn/ui
 
-Real-time chat interface
+• Real-time chat interface
 
 🛠 Tech Stack
 Frontend
 
-React, Vite, TypeScript
+• React, Vite, TypeScript
 
-Tailwind CSS, shadcn/ui
+• Tailwind CSS, shadcn/ui
 
 Backend
 
-FastAPI or Supabase Edge Functions
+• FastAPI or Supabase Edge Functions
 
-LLaMA base model
+• LLaMA base model
 
-LoRA fine-tuning pipeline
+• LoRA fine-tuning pipeline
 
-Synthetic dataset generator
+• Synthetic dataset generator
 
-Database Layer
+• Database Layer
 
-Supabase Postgres
+• Supabase Postgres
 
-RLS-enforced data ownership
+• RLS-enforced data ownership
 
-Tables:
+• Tables:
 
-profiles
+  • profiles
 
-assistants
+  • assistants
 
-conversations
+  • conversations
 
-messages
+  • messages
 
 Model Serving
 
-LLaMA inference endpoint served via Supabase Edge Function
+• LLaMA inference endpoint served via Supabase Edge Function
 
-LoRA adapters loaded dynamically per assistant
+• LoRA adapters loaded dynamically per assistant
 
 📦 Prerequisites
 
-Node.js 18+
+• Node.js 18+
 
-Supabase account
+• Supabase account
 
-(Optional) GPU machine for LoRA training
+• (Optional) GPU machine for LoRA training
 
-LLaMA base model weights (local or cloud)
+• LLaMA base model weights (local or cloud)
 
 📥 Local Setup
 1. Install dependencies
-npm i
+   npm i
 
 2. Environment variables
 
@@ -117,11 +117,11 @@ Supabase Dashboard → Auth → Providers → Email
 
 Set:
 
-Email: ON
+• Email: ON
 
-Allow password signups: ON
+• Allow password signups: ON
 
-Email confirmations: OFF (dev only)
+• Email confirmations: OFF (dev only)
 
 URL Configuration
 Site URL: http://localhost:5173
@@ -132,15 +132,15 @@ Open Supabase SQL Editor and run supabase/schema.sql.
 
 It creates:
 
-profiles
+• profiles
 
-assistants (with external_id mapping UI IDs)
+• assistants (with external_id mapping UI IDs)
 
-conversations
+• conversations
 
-messages
+• messages
 
-RLS policies
+• RLS policies
 
 5. Deploy Edge Function (Model Inference)
 
@@ -175,25 +175,25 @@ http://localhost:5173
 
 🧑‍💻 Using the App
 
-Sign Up / Sign In
-Header shows your email once authenticated.
+1. Sign Up / Sign In
+   Header shows your email once authenticated.
 
-Create Assistant
+2. Create Assistant
 
-Enter Name + Description
+  • Enter Name + Description
 
-Backend identifies domain
+  • Backend identifies domain
 
-Synthetic dataset generated
+  • Synthetic dataset generated
 
-LoRA fine-tuning runs
+  • LoRA fine-tuning runs
 
 Status becomes Ready
 
-Open Assistant → Start Chatting
+3. Open Assistant → Start Chatting
 
-A conversation is created automatically
+  • A conversation is created automatically
 
-Messages stored per user
+  • Messages stored per user
 
-Assistant uses its own fine-tuned LoRA model
+  • Assistant uses its own fine-tuned LoRA model
