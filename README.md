@@ -1,103 +1,199 @@
-# AI Assistant Platform
+🚀 AI Assistant Platform
 
-An AI marketplace-style web app where users create domain-specific assistants, chat with them (Google Gemini via Supabase Edge Functions), and persist assistants and conversations per authenticated user.
+A full-stack AI marketplace-style web application where users can create domain-specific AI assistants, fine-tune them using LLaMA + LoRA, chat with them, and persist conversations per authenticated user.
 
-## Features
-- User authentication with Supabase Auth (email/password)
-- Per-user assistants stored in Postgres (`assistants` table) with RLS
-- Conversations and messages persisted per user (`conversations`, `messages` tables)
-- Domain-restricted behavior per assistant (e.g., Finance, Development)
-- Gemini integration through a Supabase Edge Function (keeps API key server-side)
-- Modern React UI (Vite + TypeScript + Tailwind + shadcn/ui)
+The platform provides a clean UI for non-technical users while handling domain detection, dataset synthesis, LoRA training, and inference in the backend.
 
-## Tech Stack
-- React + Vite + TypeScript
-- Tailwind CSS + shadcn/ui
-- Supabase Auth + Postgres (RLS policies)
-- Supabase Edge Functions (Deno) for Gemini API
+⭐ Features
+🔐 Authentication
 
-## Prerequisites
-- Node.js (18+)
-- Supabase account and project
-- Google Gemini API key
+Supabase Auth — Email/Password
 
-## Local Setup
-1) Install dependencies
-```bash
+Per-user data isolation using Row Level Security (RLS)
+
+🤖 AI Assistants
+
+Each user can create multiple assistants
+
+Assistants are stored in Postgres (assistants table)
+
+Domain-specific behavior (Finance, Development, Legal, Education, etc.)
+
+🧠 Model Pipeline (LLaMA + LoRA)
+
+Domain detection from assistant description
+
+Synthetic dataset generation using base LLaMA
+
+LoRA fine-tuning to create a domain-specialized model
+
+Assistant gets assigned a fine-tuned LLaMA checkpoint
+
+Inference served through a secure Supabase Edge Function (server-side)
+
+💬 Conversations
+
+Per-assistant conversation threads
+
+Messages persisted with full ownership control
+
+Automatic conversation creation on first chat
+
+🎨 Modern Frontend
+
+React + Vite + TypeScript
+
+Tailwind CSS + shadcn/ui
+
+Real-time chat interface
+
+🛠 Tech Stack
+Frontend
+
+React, Vite, TypeScript
+
+Tailwind CSS, shadcn/ui
+
+Backend
+
+FastAPI or Supabase Edge Functions
+
+LLaMA base model
+
+LoRA fine-tuning pipeline
+
+Synthetic dataset generator
+
+Database Layer
+
+Supabase Postgres
+
+RLS-enforced data ownership
+
+Tables:
+
+profiles
+
+assistants
+
+conversations
+
+messages
+
+Model Serving
+
+LLaMA inference endpoint served via Supabase Edge Function
+
+LoRA adapters loaded dynamically per assistant
+
+📦 Prerequisites
+
+Node.js 18+
+
+Supabase account
+
+(Optional) GPU machine for LoRA training
+
+LLaMA base model weights (local or cloud)
+
+📥 Local Setup
+1. Install dependencies
 npm i
-```
 
-2) Environment variables
-Create `.env.local` in the project root:
-```bash
+2. Environment variables
+
+Create .env.local:
+
 VITE_SUPABASE_URL=your_supabase_url
 VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
-```
-Restart the dev server after adding/updating env vars.
 
-3) Supabase: Auth provider (development)
-- Supabase Dashboard → Auth → Providers → Email
-  - Enable Email: ON
-  - Allow password signups: ON
-  - Enable email confirmations: OFF (dev only)
-- Supabase Dashboard → Auth → URL Configuration
-  - Site URL: http://localhost:5173
 
-4) Database schema and RLS
-Open Supabase SQL Editor and run the contents of `supabase/schema.sql`.
-This creates:
-- `profiles` (optional user profile)
-- `assistants` (with `external_id` mapping frontend model id)
-- `conversations`
-- `messages`
-- RLS policies restricting rows to the authenticated owner
+Restart the dev server after adding variables.
 
-5) Edge Function deployment (Gemini)
-Install Supabase CLI if you haven’t:
-```bash
+3. Supabase Auth Setup (Development)
+
+Go to:
+Supabase Dashboard → Auth → Providers → Email
+
+Set:
+
+Email: ON
+
+Allow password signups: ON
+
+Email confirmations: OFF (dev only)
+
+URL Configuration
+Site URL: http://localhost:5173
+
+4. Database schema + RLS
+
+Open Supabase SQL Editor and run supabase/schema.sql.
+
+It creates:
+
+profiles
+
+assistants (with external_id mapping UI IDs)
+
+conversations
+
+messages
+
+RLS policies
+
+5. Deploy Edge Function (Model Inference)
+
+This function routes all user requests to the fine-tuned LLaMA inference engine.
+
+Install Supabase CLI:
+
 npm install -g supabase
+
+
+Login:
+
 supabase login
-```
-Deploy the function:
-```bash
-supabase functions deploy openai-chat --project-ref your-project-ref
-```
-Set Gemini API key as a secret:
-```bash
-supabase secrets set GEMINI_API_KEY=your_gemini_api_key --project-ref your-project-ref
-```
 
-6) Run the app
-```bash
+
+Deploy:
+
+supabase functions deploy llama-chat --project-ref your-project-ref
+
+
+Set model-path or LoRA adapters:
+
+supabase secrets set LLAMA_MODEL_PATH=your_model_path --project-ref your-project-ref
+supabase secrets set LORA_ADAPTER_PATH=your_adapter_folder --project-ref your-project-ref
+
+6. Start the app
 npm run dev
-```
-Open http://localhost:5173
 
-## Using the App
-1) Sign Up or Sign In (header updates to show your email and Sign Out)
-2) Create an assistant and wait until it shows Ready
-3) Open the assistant and start chatting
-- The app will ensure a per-user `assistant` record exists (via `external_id`)
-- It creates a `conversation` on first chat
-- Each message round inserts rows into `messages`
 
-## Troubleshooting
-- “Supabase is NOT configured”: check `.env.local` and restart dev server
-- No rows in tables:
-  - Make sure you’re signed in (header shows your email)
-  - In DevTools → Network, chat requests to `rest/v1/...` must include `Authorization: Bearer <token>`
-  - Re-run `supabase/schema.sql` to ensure tables/RLS/GRANTs are applied
-- Email confirmations still required:
-  - Disable confirmations in Auth → Providers → Email, then delete the test user and sign up again
-- Edge Function errors:
-  - Ensure it’s deployed and `GEMINI_API_KEY` secret is set
+Open:
+http://localhost:5173
 
-## Project Structure (high level)
-- `src/services/authService.ts`: Supabase auth helpers
-- `src/services/dbService.ts`: CRUD helpers for assistants, conversations, messages
-- `src/services/aiService.ts`: Domain guard + AI request flow via Edge Function
-- `supabase/functions/openai-chat/`: Edge Function calling Gemini
-- `supabase/schema.sql`: Tables, indices, RLS policies, grants
+🧑‍💻 Using the App
 
-## License
-MIT
+Sign Up / Sign In
+Header shows your email once authenticated.
+
+Create Assistant
+
+Enter Name + Description
+
+Backend identifies domain
+
+Synthetic dataset generated
+
+LoRA fine-tuning runs
+
+Status becomes Ready
+
+Open Assistant → Start Chatting
+
+A conversation is created automatically
+
+Messages stored per user
+
+Assistant uses its own fine-tuned LoRA model
